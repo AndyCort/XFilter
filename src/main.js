@@ -1,6 +1,7 @@
 
 (function () {
   "use strict";
+  console.log("🚀 XFilter successfully updated to v2.9.5 from GitHub!");
 
   // =========================================================
   // =========================================================
