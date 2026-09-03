@@ -8,6 +8,6 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
 // @connect      api.jsonbin.io
-// @updateURL    https://raw.githubusercontent.com/username/XFilter/main/dist/XFilter.user.js
-// @downloadURL  https://raw.githubusercontent.com/username/XFilter/main/dist/XFilter.user.js
+// @updateURL    https://raw.githubusercontent.com/AndyCort/XFilter/main/dist/XFilter.user.js
+// @downloadURL  https://raw.githubusercontent.com/AndyCort/XFilter/main/dist/XFilter.user.js
 // ==/UserScript==
