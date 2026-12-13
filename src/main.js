@@ -50,7 +50,7 @@ export {
   generateConfigJSON,
 };
 
-console.log("🚀 XFilter successfully updated to v3.0.3 from GitHub!");
+console.log("🚀 XFilter successfully updated to v3.0.4 from GitHub!");
 
 // =========================================================
 // =========================================================
@@ -853,10 +853,12 @@ function containsBlockedKeyword(tweet) {
 const pending = new WeakMap();
 
 function hideTweet(tweet) {
+  tweet.setAttribute("data-xf-hidden", "1");
   tweet.style.setProperty("display", "none", "important");
 }
 
 function showTweet(tweet) {
+  tweet.removeAttribute("data-xf-hidden");
   tweet.style.removeProperty("display");
 }
 
@@ -865,33 +867,57 @@ const OFFICIAL_AD_LABEL_RE =
 const OFFICIAL_AD_ATTRIBUTION_RE =
   /(?:来自\s*\S+\s*的广告|來自\s*\S+\s*的廣告|由\s*.{1,30}\s*(?:推广|推廣)|promoted by\s+\S+|ad by\s+\S+|(?:からのプロモーション|のプロモーション|の広告))/i;
 
-function isPromotedAd(tweet) {
-  if (tweet.querySelector('[data-testid="promotedIndicator"]')) {
+function getNonBodyMetadataText(container) {
+  const clone = container.cloneNode(true);
+  clone
+    .querySelectorAll('[data-testid="tweetText"], [data-testid="User-Name"]')
+    .forEach((el) => el.remove());
+  return (clone.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+function isPromotedAd(container) {
+  if (!(container instanceof HTMLElement)) {
+    return false;
+  }
+
+  if (container.querySelector('[data-testid="promotedIndicator"]')) {
+    return true;
+  }
+
+  // placementTracking 无时间戳通常为广告容器
+  if (
+    container.querySelector('[data-testid="placementTracking"]') &&
+    !container.querySelector("time")
+  ) {
     return true;
   }
 
   // X.com 已渲染完整的普通推文必定包含 <time> 时间戳，官方推广帖没有 <time>
   if (
-    tweet.querySelector('[data-testid="User-Name"]') &&
-    tweet.querySelector('[role="group"]') &&
-    !tweet.querySelector("time")
+    container.querySelector('[data-testid="User-Name"]') &&
+    container.querySelector('[role="group"]') &&
+    !container.querySelector("time")
   ) {
     return true;
   }
 
-  const nodes = tweet.querySelectorAll("span, a, div");
+  // 直接检查去掉正文与作者名后的整块元信息文本（覆盖跨节点拆分的 "来自 xxx 的广告"）
+  const metaText = getNonBodyMetadataText(container);
+  if (metaText && OFFICIAL_AD_ATTRIBUTION_RE.test(metaText)) {
+    return true;
+  }
+
+  const nodes = container.querySelectorAll("span");
   for (const el of nodes) {
+    if (el.children.length > 0) continue;
     if (el.closest('[data-testid="tweetText"], [data-testid="User-Name"]')) {
       continue;
     }
 
     const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-    if (!text || text.length > 80) continue;
+    if (!text || text.length > 32) continue;
 
-    if (
-      (el.children.length === 0 && OFFICIAL_AD_LABEL_RE.test(text)) ||
-      OFFICIAL_AD_ATTRIBUTION_RE.test(text)
-    ) {
+    if (OFFICIAL_AD_LABEL_RE.test(text)) {
       return true;
     }
   }
@@ -968,7 +994,22 @@ function checkTweet(tweet) {
 }
 
 function scan() {
-  document.querySelectorAll('article[data-testid="tweet"]').forEach(checkTweet);
+  document
+    .querySelectorAll('article[data-testid="tweet"], article[role="article"], article')
+    .forEach(checkTweet);
+
+  // 兜底扫描时间线 cellInnerDiv，防止广告脱离标准 article[data-testid="tweet"] 结构
+  document
+    .querySelectorAll('[data-testid="cellInnerDiv"]')
+    .forEach((cell) => {
+      if (cell.querySelectorAll("article").length > 1) return;
+      if (isPromotedAd(cell)) {
+        const target = cell.firstElementChild || cell;
+        if (target instanceof HTMLElement) {
+          hideTweet(target);
+        }
+      }
+    });
 }
 
 // =========================================================

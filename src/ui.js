@@ -42,6 +42,10 @@ function injectStyles() {
   const style = document.createElement("style");
   style.id = "x-filter-custom-style";
   style.textContent = `
+      [data-xf-hidden="1"] {
+        display: none !important;
+      }
+
       /* 局部设计变量，严格隔离于 #x-filter-fab / #x-filter-panel / #xf-toast */
       #x-filter-fab,
       #x-filter-panel,
@@ -2334,7 +2338,7 @@ function createPanel() {
     try {
       const configData = {
         name: "XFilter-Config",
-        version: "3.0.3",
+        version: "3.0.4",
         exportTime: new Date().toISOString(),
         settings: {
           onlyVideo: ONLY_VIDEO,
