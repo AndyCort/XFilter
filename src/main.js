@@ -50,7 +50,7 @@ export {
   generateConfigJSON,
 };
 
-console.log("🚀 XFilter successfully updated to v3.0.2 from GitHub!");
+console.log("🚀 XFilter successfully updated to v3.0.3 from GitHub!");
 
 // =========================================================
 // =========================================================
@@ -863,23 +863,30 @@ function showTweet(tweet) {
 const OFFICIAL_AD_LABEL_RE =
   /^(ad|广告|廣告|promoted|推广|推廣|プロモーション|sponsored)$/i;
 const OFFICIAL_AD_ATTRIBUTION_RE =
-  /^(来自\s*.+\s*的广告|來自\s*.+\s*的廣告|由\s*.+\s*(推广|推廣)|promoted by\b.+|ad by\b.+|.+\s*(からのプロモーション|のプロモーション|の広告))$/i;
+  /(?:来自\s*\S+\s*的广告|來自\s*\S+\s*的廣告|由\s*.{1,30}\s*(?:推广|推廣)|promoted by\s+\S+|ad by\s+\S+|(?:からのプロモーション|のプロモーション|の広告))/i;
 
 function isPromotedAd(tweet) {
   if (tweet.querySelector('[data-testid="promotedIndicator"]')) {
     return true;
   }
 
-  const nodes = tweet.querySelectorAll(
-    'span, a, div[dir="ltr"], div[dir="auto"]',
-  );
+  // X.com 已渲染完整的普通推文必定包含 <time> 时间戳，官方推广帖没有 <time>
+  if (
+    tweet.querySelector('[data-testid="User-Name"]') &&
+    tweet.querySelector('[role="group"]') &&
+    !tweet.querySelector("time")
+  ) {
+    return true;
+  }
+
+  const nodes = tweet.querySelectorAll("span, a, div");
   for (const el of nodes) {
     if (el.closest('[data-testid="tweetText"], [data-testid="User-Name"]')) {
       continue;
     }
 
     const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-    if (!text || text.length > 60) continue;
+    if (!text || text.length > 80) continue;
 
     if (
       (el.children.length === 0 && OFFICIAL_AD_LABEL_RE.test(text)) ||
