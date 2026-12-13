@@ -2334,7 +2334,7 @@ function createPanel() {
     try {
       const configData = {
         name: "XFilter-Config",
-        version: "3.0.0",
+        version: "3.0.1",
         exportTime: new Date().toISOString(),
         settings: {
           onlyVideo: ONLY_VIDEO,

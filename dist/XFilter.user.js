@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X.com 视频帖子 + 关键词过滤
 // @namespace    https://example.com/
-// @version      3.0.0
+// @version      3.0.1
 // @description  支持切换是否仅显示视频、是否屏蔽含外链推文，并提供现代化可视化关键词屏蔽配置面板与一体化云端/本地多端同步
 // @match        https://x.com/*
 // @match        https://twitter.com/*
@@ -2145,7 +2145,7 @@
       try {
         const configData = {
           name: "XFilter-Config",
-          version: "3.0.0",
+          version: "3.0.1",
           exportTime: (/* @__PURE__ */ new Date()).toISOString(),
           settings: {
             onlyVideo: ONLY_VIDEO,
@@ -2480,7 +2480,7 @@
   function setGlobalToggleLinks(v) {
     globalToggleLinks = v;
   }
-  console.log("\u{1F680} XFilter successfully updated to v3.0.0 from GitHub!");
+  console.log("\u{1F680} XFilter successfully updated to v3.0.1 from GitHub!");
   var DEFAULT_CATEGORIES = [
     {
       name: "Ad",
@@ -3136,8 +3136,34 @@
   function showTweet(tweet) {
     tweet.style.removeProperty("display");
   }
+  var OFFICIAL_AD_LABEL_RE = /^(ad|广告|廣告|promoted|推广|推廣|プロモーション|sponsored)$/i;
+  var OFFICIAL_AD_BY_RE = /^(promoted by\b|由\s*.+\s*(推广|推廣)$)/i;
+  function isPromotedAd(tweet) {
+    if (tweet.querySelector('[data-testid="promotedIndicator"]')) {
+      return true;
+    }
+    const spans = tweet.querySelectorAll("span");
+    for (const span of spans) {
+      if (span.children.length > 0) continue;
+      if (span.closest(
+        '[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="card.wrapper"], [data-testid="tweetPhoto"], [data-testid="videoPlayer"]'
+      )) {
+        continue;
+      }
+      const text = (span.textContent || "").trim();
+      if (!text || text.length > 32) continue;
+      if (OFFICIAL_AD_LABEL_RE.test(text) || OFFICIAL_AD_BY_RE.test(text)) {
+        return true;
+      }
+    }
+    return false;
+  }
   function checkTweet(tweet) {
     if (!(tweet instanceof HTMLElement)) {
+      return;
+    }
+    if (isPromotedAd(tweet)) {
+      hideTweet(tweet);
       return;
     }
     if (containsBlockedKeyword(tweet)) {
@@ -3159,7 +3185,7 @@
       pending.set(tweet, true);
       setTimeout(() => {
         pending.delete(tweet);
-        if (containsBlockedKeyword(tweet)) {
+        if (isPromotedAd(tweet) || containsBlockedKeyword(tweet)) {
           hideTweet(tweet);
           return;
         }

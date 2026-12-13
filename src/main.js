@@ -50,7 +50,7 @@ export {
   generateConfigJSON,
 };
 
-console.log("🚀 XFilter successfully updated to v3.0.0 from GitHub!");
+console.log("🚀 XFilter successfully updated to v3.0.1 from GitHub!");
 
 // =========================================================
 // =========================================================
@@ -860,12 +860,49 @@ function showTweet(tweet) {
   tweet.style.removeProperty("display");
 }
 
+const OFFICIAL_AD_LABEL_RE =
+  /^(ad|广告|廣告|promoted|推广|推廣|プロモーション|sponsored)$/i;
+const OFFICIAL_AD_BY_RE = /^(promoted by\b|由\s*.+\s*(推广|推廣)$)/i;
+
+function isPromotedAd(tweet) {
+  if (tweet.querySelector('[data-testid="promotedIndicator"]')) {
+    return true;
+  }
+
+  const spans = tweet.querySelectorAll("span");
+  for (const span of spans) {
+    if (span.children.length > 0) continue;
+    if (
+      span.closest(
+        '[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="card.wrapper"], [data-testid="tweetPhoto"], [data-testid="videoPlayer"]',
+      )
+    ) {
+      continue;
+    }
+
+    const text = (span.textContent || "").trim();
+    if (!text || text.length > 32) continue;
+
+    if (OFFICIAL_AD_LABEL_RE.test(text) || OFFICIAL_AD_BY_RE.test(text)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function checkTweet(tweet) {
   if (!(tweet instanceof HTMLElement)) {
     return;
   }
 
-  // 1. 优先检查关键词屏蔽
+  // 0. 优先屏蔽 X 官方推广广告
+  if (isPromotedAd(tweet)) {
+    hideTweet(tweet);
+    return;
+  }
+
+  // 1. 检查关键词屏蔽
   if (containsBlockedKeyword(tweet)) {
     hideTweet(tweet);
     return;
@@ -893,8 +930,8 @@ function checkTweet(tweet) {
     setTimeout(() => {
       pending.delete(tweet);
 
-      // 再次检测关键词
-      if (containsBlockedKeyword(tweet)) {
+      // 再次检测官方广告与关键词
+      if (isPromotedAd(tweet) || containsBlockedKeyword(tweet)) {
         hideTweet(tweet);
         return;
       }
