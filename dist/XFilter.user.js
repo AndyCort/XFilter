@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X.com 视频帖子 + 关键词过滤
 // @namespace    https://example.com/
-// @version      3.0.1
+// @version      3.0.2
 // @description  支持切换是否仅显示视频、是否屏蔽含外链推文，并提供现代化可视化关键词屏蔽配置面板与一体化云端/本地多端同步
 // @match        https://x.com/*
 // @match        https://twitter.com/*
@@ -2145,7 +2145,7 @@
       try {
         const configData = {
           name: "XFilter-Config",
-          version: "3.0.1",
+          version: "3.0.2",
           exportTime: (/* @__PURE__ */ new Date()).toISOString(),
           settings: {
             onlyVideo: ONLY_VIDEO,
@@ -2480,7 +2480,7 @@
   function setGlobalToggleLinks(v) {
     globalToggleLinks = v;
   }
-  console.log("\u{1F680} XFilter successfully updated to v3.0.1 from GitHub!");
+  console.log("\u{1F680} XFilter successfully updated to v3.0.2 from GitHub!");
   var DEFAULT_CATEGORIES = [
     {
       name: "Ad",
@@ -3137,22 +3137,21 @@
     tweet.style.removeProperty("display");
   }
   var OFFICIAL_AD_LABEL_RE = /^(ad|广告|廣告|promoted|推广|推廣|プロモーション|sponsored)$/i;
-  var OFFICIAL_AD_BY_RE = /^(promoted by\b|由\s*.+\s*(推广|推廣)$)/i;
+  var OFFICIAL_AD_ATTRIBUTION_RE = /^(来自\s*.+\s*的广告|來自\s*.+\s*的廣告|由\s*.+\s*(推广|推廣)|promoted by\b.+|ad by\b.+|.+\s*(からのプロモーション|のプロモーション|の広告))$/i;
   function isPromotedAd(tweet) {
     if (tweet.querySelector('[data-testid="promotedIndicator"]')) {
       return true;
     }
-    const spans = tweet.querySelectorAll("span");
-    for (const span of spans) {
-      if (span.children.length > 0) continue;
-      if (span.closest(
-        '[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="card.wrapper"], [data-testid="tweetPhoto"], [data-testid="videoPlayer"]'
-      )) {
+    const nodes = tweet.querySelectorAll(
+      'span, a, div[dir="ltr"], div[dir="auto"]'
+    );
+    for (const el of nodes) {
+      if (el.closest('[data-testid="tweetText"], [data-testid="User-Name"]')) {
         continue;
       }
-      const text = (span.textContent || "").trim();
-      if (!text || text.length > 32) continue;
-      if (OFFICIAL_AD_LABEL_RE.test(text) || OFFICIAL_AD_BY_RE.test(text)) {
+      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!text || text.length > 60) continue;
+      if (el.children.length === 0 && OFFICIAL_AD_LABEL_RE.test(text) || OFFICIAL_AD_ATTRIBUTION_RE.test(text)) {
         return true;
       }
     }
