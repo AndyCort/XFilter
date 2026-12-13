@@ -32,6 +32,10 @@ export function setGlobalToggleLinks(v) {
 }
 
 export {
+  DEFAULT_CATEGORIES,
+  STORAGE_KEY_FAB_POS,
+  getActiveKeywords,
+  scheduleAutoPush,
   saveCategories,
   saveOnlyVideoSetting,
   saveOnlyVideoScopeSetting,
@@ -46,7 +50,7 @@ export {
   generateConfigJSON,
 };
 
-console.log("🚀 XFilter successfully updated to v2.9.5 from GitHub!");
+console.log("🚀 XFilter successfully updated to v3.0.0 from GitHub!");
 
 // =========================================================
 // =========================================================
